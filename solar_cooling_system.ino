@@ -1,140 +1,104 @@
 #include <Wire.h>
-#include <LiquidCrystal_I2C.h>
 #include <DHT.h>
+#include <LiquidCrystal_I2C.h>
 
-// LCD configuration
-LiquidCrystal_I2C lcd(0x27, 16, 2);
-
-// DHT22 sensor configuration
 #define DHTPIN 2
 #define DHTTYPE DHT22
+#define RELAY_PIN 8
+#define PELTIER_PIN 9
+
+#define RELAY_ON LOW
+#define RELAY_OFF HIGH
 
 DHT dht(DHTPIN, DHTTYPE);
+LiquidCrystal_I2C lcd(0x27, 16, 2);
 
-// Output pins
-#define PELTIER_RELAY 8
-#define COOLING_FAN 9
-
-// Temperature settings
-const float TEMP_ON = 15.0;
-const float TEMP_OFF = 12.0;
-
-// Cooling status
-bool coolingState = false;
-
-// Relay configuration (active LOW)
-const int RELAY_ON = LOW;
-const int RELAY_OFF = HIGH;
+unsigned long previousMillis = 0;
+const unsigned long interval = 2000;
+int errorCount = 0;
+bool inErrorState = false;
 
 void setup() {
-
   Serial.begin(9600);
+  pinMode(PELTIER_PIN, OUTPUT);
+  pinMode(RELAY_PIN, OUTPUT);
 
-  // Configure output pins
-  pinMode(PELTIER_RELAY, OUTPUT);
-  pinMode(COOLING_FAN, OUTPUT);
+  digitalWrite(PELTIER_PIN, LOW);
+  digitalWrite(RELAY_PIN, RELAY_OFF);
 
-  // Initially turn cooling OFF
-  digitalWrite(PELTIER_RELAY, RELAY_OFF);
-  digitalWrite(COOLING_FAN, LOW);
-
-  // Start sensor
   dht.begin();
-
-  // Start LCD
   lcd.init();
   lcd.backlight();
-
   lcd.setCursor(0, 0);
-  lcd.print("Solar Cooling");
-
+  lcd.print("SOLAR COOLING");
   lcd.setCursor(0, 1);
-  lcd.print("System Starting");
-
+  lcd.print("SYSTEM STARTING");
   delay(2000);
+
+  // Start fan first
+  digitalWrite(RELAY_PIN, RELAY_ON);
+  delay(1000);
+
+  // Start Peltier and let power settle before first DHT read
+  digitalWrite(PELTIER_PIN, HIGH);
+  delay(1500);
+
   lcd.clear();
+  previousMillis = millis();
 }
 
 void loop() {
+  if (millis() - previousMillis >= interval) {
+    previousMillis = millis();
 
-  // Read sensor values
-  float temperature = dht.readTemperature();
-  float humidity = dht.readHumidity();
+    float temperature = dht.readTemperature();
+    float humidity = dht.readHumidity();
 
-  // Check sensor readings
-  if (isnan(temperature) || isnan(humidity)) {
+    if (isnan(temperature) || isnan(humidity)) {
+      errorCount++;
+      Serial.print("DHT22 failed attempt: ");
+      Serial.println(errorCount);
 
-    coolingState = false;
+      if (errorCount >= 3) {
+        digitalWrite(PELTIER_PIN, LOW);
+        digitalWrite(RELAY_PIN, RELAY_ON);
 
-    digitalWrite(PELTIER_RELAY, RELAY_OFF);
-    digitalWrite(COOLING_FAN, LOW);
+        if (!inErrorState) {
+          lcd.clear();
+          lcd.setCursor(0, 0);
+          lcd.print("DHT22 ERROR!");
+          lcd.setCursor(0, 1);
+          lcd.print("PELTIER OFF");
+          inErrorState = true;
+        }
+      }
+      return;
+    }
 
-    lcd.clear();
+    errorCount = 0;
+    if (inErrorState) {
+      lcd.clear();
+      inErrorState = false;
+    }
+
+    digitalWrite(PELTIER_PIN, HIGH);
+    digitalWrite(RELAY_PIN, RELAY_ON);
+
     lcd.setCursor(0, 0);
-    lcd.print("Sensor Error!");
+    lcd.print("Temp:");
+    lcd.print(temperature, 1);
+    lcd.print((char)223);
+    lcd.print("C   ");
 
     lcd.setCursor(0, 1);
-    lcd.print("Check DHT22");
+    lcd.print("Humidity:");
+    lcd.print(humidity, 0);
+    lcd.print("%   ");
 
-    Serial.println("Sensor Error");
-
-    delay(2000);
-    return;
+    Serial.print("Temp: ");
+    Serial.print(temperature, 1);
+    Serial.print(" C | Humidity: ");
+    Serial.print(humidity, 0);
+    Serial.println(" %");
   }
-
-  // Automatic temperature control
-  if (temperature >= TEMP_ON) {
-    coolingState = true;
-  }
-
-  else if (temperature <= TEMP_OFF) {
-    coolingState = false;
-  }
-
-  // Control Peltier relay
-  digitalWrite(
-    PELTIER_RELAY,
-    coolingState ? RELAY_ON : RELAY_OFF
-  );
-
-  // Control cooling fan through its driver
-  digitalWrite(
-    COOLING_FAN,
-    coolingState ? HIGH : LOW
-  );
-
-  // Display temperature
-  lcd.setCursor(0, 0);
-  lcd.print("T:");
-  lcd.print(temperature, 1);
-  lcd.print((char)223);
-  lcd.print("C H:");
-  lcd.print(humidity, 0);
-  lcd.print("% ");
-
-  // Display cooling status
-  lcd.setCursor(0, 1);
-  lcd.print("Cooling: ");
-
-  if (coolingState) {
-    lcd.print("ON ");
-  }
-  else {
-    lcd.print("OFF");
-  }
-
-  // Serial monitor
-  Serial.print("Temperature: ");
-  Serial.print(temperature);
-
-  Serial.print(" C | Humidity: ");
-  Serial.print(humidity);
-
-  Serial.print(" % | Cooling: ");
-
-  Serial.println(
-    coolingState ? "ON" : "OFF"
-  );
-
-  delay(2000);
 }
