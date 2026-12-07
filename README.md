@@ -22,8 +22,10 @@ The solar powered cooling system is a project designed to utilize solar energy t
 
 The solar panel generates electrical energy, which is regulated by the charge controller and stored in a 12V battery. The stored energy powers the cooling system and control electronics.
 The Arduino Uno receives temperature and humidity readings from the DHT22 sensor. These readings can be displayed on the LCD. The cooling mechanism and fans help maintain the required storage conditions.
-# Hardware design
-<img width="1080" height="778" alt="WhatsApp Image 2026-11-01 at 16 25 56" src="https://github.com/user-attachments/assets/41d51846-9aff-46d1-a76e-5850c0819c5f" />
+# Pinout Diagram
+<img width="1460" height="571" alt="WhatsApp Image 2026-12-07 at 09 48 35" src="https://github.com/user-attachments/assets/56944271-efa0-4cc1-9755-fcc80fe1646e" />
+# Block Diagram
+<img width="1600" height="915" alt="WhatsApp Image 2026-12-07 at 09 52 50" src="https://github.com/user-attachments/assets/6b577913-01b6-4b58-94a5-9730a465d018" />
 
 # Applications
 
