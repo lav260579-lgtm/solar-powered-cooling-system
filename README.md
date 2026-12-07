@@ -8,15 +8,16 @@ The solar powered cooling system is a project designed to utilize solar energy t
 - To promote sustainable technology.
 # Components required
 - Arduino Uno
-- Temperature Sensor
-- Humidity Sensor
-- OLED Display
+- DHT22 Sensor
+- MOSFET
+- LCD Display
 - Solar Panel
 - Female and Male Jumper Wires
 - Battery
 - Charge Controller
 - Peltier Cooling System
-- Relay module (Cooling Fan/Heat Sink)
+- Relay module
+- Resistor
 
 # Working principle
 
